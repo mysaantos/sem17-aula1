@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Consulta Climática</title>
+    <style>
+        /* Reset básico */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+            color: #333;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: #fff;
+            padding: 30px 40px;
+            border-radius: 15px;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 25px;
+            color: #4a4a8c;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            border: 2px solid #74ebd5;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #4a4a8c;
+        }
+
+        select {
+            padding: 10px 15px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 2px solid #74ebd5;
+            margin-bottom: 20px;
+            width: 100%;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+        select:focus {
+            outline: none;
+            border-color: #4a4a8c;
+        }
+
+        button {
+            background-color: #4a4a8c;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s ease;
+        }
+        button:hover {
+            background-color: #6b6bb1;
+        }
+
+        #result {
+            margin-top: 25px;
+            text-align: left;
+            background: #f4f6fb;
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+            color: #333;
+        }
+
+        #result h2 {
+            margin-top: 0;
+            color: #4a4a8c;
+        }
+
+        #error {
+            margin-top: 20px;
+            font-weight: bold;
+            color: #d9534f;
+            text-align: center;
+        }
+
+        p {
+            margin: 5px 0;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Consulta Climática</h1>
+
+        <input type="text" id="city" placeholder="Digite o nome da cidade" autocomplete="off" />
+
+        <select id="method" aria-label="Método de requisição">
+            <option value="fetch">Fetch</option>
+            <option value="axios">Axios</option>
+        </select>
+
+        <button onclick="getWeather()">Consultar</button>
+
+        <div id="result"></div>
+        <div id="error"></div>
+    </div>
+
+    <!-- Axios via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+    <script>
+        async function fetchWeather(city) {
+            const apiKey = '392bb7e28e6d95f8ff470ac2688223b4';
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric&lang=pt_br`;
+
+            try {
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Cidade não encontrada.');
+                    } else if (response.status === 429) {
+                        throw new Error('Limite de requisições excedido. Tente mais tarde.');
+                    } else {
+                        throw new Error('Erro na API.');
+                    }
+                }
+
+                const data = await response.json();
+                displayWeather(data);
+            } catch (error) {
+                displayError(error.message);
+            }
+        }
+
+        async function axiosWeather(city) {
+            const apiKey = '392bb7e28e6d95f8ff470ac2688223b4';
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric&lang=pt_br`;
+
+            try {
+                const response = await axios.get(url);
+                displayWeather(response.data);
+            } catch (error) {
+                if (error.response) {
+                    if (error.response.status === 404) {
+                        displayError('Cidade não encontrada.');
+                    } else if (error.response.status === 429) {
+                        displayError('Limite de requisições excedido. Tente mais tarde.');
+                    } else {
+                        displayError('Erro: ' + (error.response.data.message || 'Erro na API.'));
+                    }
+                } else {
+                    displayError('Erro de conexão: ' + error.message);
+                }
+            }
+        }
+
+        function displayWeather(data) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `
+                <h2>Clima em ${data.name}</h2>
+                <p>Temperatura: ${data.main.temp.toFixed(2)} °C</p>
+                <p>Sensação térmica: ${data.main.feels_like.toFixed(2)} °C</p>
+                <p>Descrição: ${data.weather[0].description}</p>
+                <p>Umidade: ${data.main.humidity}%</p>
+                <p>Pressão: ${data.main.pressure} hPa</p>
+                <p>Vento: ${data.wind.speed} m/s</p>
+            `;
+            document.getElementById('error').innerHTML = '';
+        }
+
+        function displayError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.innerHTML = `<p>${message}</p>`;
+            document.getElementById('result').innerHTML = '';
+        }
+
+        function getWeather() {
+            const city = document.getElementById('city').value.trim();
+            const method = document.getElementById('method').value;
+
+            if (!city) {
+                displayError('Por favor, insira o nome de uma cidade');
+                return;
+            }
+
+            if (method === 'fetch') {
+                fetchWeather(city);
+            } else if (method === 'axios') {
+                axiosWeather(city);
+            }
+        }
+    </script>
+</body>
+</html>
